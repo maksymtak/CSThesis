@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firebase Button</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --border: #2a2a2a;
+      --accent: #FF6B35;
+      --accent-dim: rgba(255, 107, 53, 0.12);
+      --text: #f0ede8;
+      --muted: #888;
+      --success: #4ade80;
+      --error: #f87171;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+    }
+
+    /* background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(520px, 92vw);
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .flame {
+      width: 32px;
+      height: 32px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .title span { color: var(--accent); }
+
+    /* config panel */
+    .config-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-label {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="text"]::placeholder {
+      color: #444;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .connect-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .connect-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* main card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .counter-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-number {
+      font-size: 80px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -3px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.1s;
+    }
+
+    .count-number.bump {
+      transform: scale(1.08);
+    }
+
+    .count-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* THE button */
+    .action-btn {
+      position: relative;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      padding: 18px 52px;
+      font-family: var(--sans);
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      letter-spacing: -0.3px;
+      transition: transform 0.12s, background 0.12s;
+      overflow: hidden;
+    }
+
+    .action-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.1);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    .action-btn:hover::after { opacity: 1; }
+    .action-btn:active { transform: scale(0.96); }
+
+    .action-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* status bar */
+    .status {
+      font-family: var(--mono);
+      font-size: 12px;
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.connected { background: var(--success); box-shadow: 0 0 0 3px rgba(74,222,128,0.2); }
+    .status-dot.error { background: var(--error); }
+    .status-dot.loading {
+      background: var(--accent);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .status-text { color: var(--muted); }
+    .status-text.ok { color: var(--success); }
+    .status-text.err { color: var(--error); }
+
+    /* log */
+    .log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #555;
+      max-height: 110px;
+      overflow-y: auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-entry { display: flex; gap: 10px; }
+    .log-time { color: #444; flex-shrink: 0; }
+    .log-msg { color: #888; }
+    .log-msg.success { color: var(--success); }
+    .log-msg.error { color: var(--error); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <svg class="flame" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M16 2C16 2 10 9 10 15a6 6 0 0 0 12 0C22 9 16 2 16 2z" fill="#FF6B35"/>
+      <path d="M16 10C16 10 13 14 13 17a3 3 0 0 0 6 0C19 14 16 10 16 10z" fill="#FFB347"/>
+    </svg>
+    <div class="title">firebase <span>button</span></div>
+  </div>
+
+  <!-- Firebase Config -->
+  <div class="config-panel">
+    <div class="config-label">Firebase config</div>
+    <div class="config-grid">
+      <div class="field">
+        <input type="text" id="apiKey" placeholder="apiKey" />
+      </div>
+      <div class="field">
+        <input type="text" id="authDomain" placeholder="authDomain" />
+      </div>
+      <div class="field">
+        <input type="text" id="projectId" placeholder="projectId" />
+      </div>
+      <div class="field">
+        <input type="text" id="appId" placeholder="appId" />
+      </div>
+    </div>
+    <button class="connect-btn" onclick="initFirebase()">Connect →</button>
+  </div>
+
+  <!-- Main Card -->
+  <div class="card">
+    <div class="counter-display">
+      <div class="count-number" id="count">0</div>
+      <div class="count-label">button presses</div>
+    </div>
+
+    <button class="action-btn" id="mainBtn" onclick="pressButton()" disabled>
+      Press me
+    </button>
+
+    <div class="status">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">waiting for config…</div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="log" id="log">
+    <div class="log-entry">
+      <span class="log-time">--:--:--</span>
+      <span class="log-msg">app ready. enter firebase config above.</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+  let db = null;
+  let unsubscribe = null;
+
+  function ts() {
+    return new Date().toLocaleTimeString('en-GB', { hour12: false });
+  }
+
+  function addLog(msg, type = '') {
+    const log = document.getElementById('log');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<span class="log-time">${ts()}</span><span class="log-msg ${type}">${msg}</span>`;
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function setStatus(state, text) {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    dot.className = 'status-dot ' + state;
+    txt.className = 'status-text ' + (state === 'connected' ? 'ok' : state === 'error' ? 'err' : '');
+    txt.textContent = text;
+  }
+
+  async function initFirebase() {
+    const apiKey     = document.getElementById('apiKey').value.trim();
+    const authDomain = document.getElementById('authDomain').value.trim();
+    const projectId  = document.getElementById('projectId').value.trim();
+    const appId      = document.getElementById('appId').value.trim();
+
+    if (!apiKey || !projectId) {
+      addLog('apiKey and projectId are required.', 'error');
+      setStatus('error', 'missing required fields');
+      return;
+    }
+
+    setStatus('loading', 'connecting…');
+    addLog('initialising firebase…');
+
+    try {
+      if (firebase.apps.length) firebase.apps[0].delete();
+      firebase.initializeApp({ apiKey, authDomain, projectId, appId });
+      db = firebase.firestore();
+
+      // test write + listen
+      const ref = db.collection('button_app').doc('counter');
+      const snap = await ref.get();
+      if (!snap.exists) await ref.set({ count: 0 });
+
+      if (unsubscribe) unsubscribe();
+      unsubscribe = ref.onSnapshot(doc => {
+        const data = doc.data();
+        if (data) updateCount(data.count);
+      });
+
+      setStatus('connected', 'connected to ' + projectId);
+      addLog('connected to firestore: ' + projectId, 'success');
+      document.getElementById('mainBtn').disabled = false;
+
+    } catch (e) {
+      setStatus('error', 'connection failed');
+      addLog('error: ' + e.message, 'error');
+      console.error(e);
+    }
+  }
+
+  async function pressButton() {
+    if (!db) return;
+    const btn = document.getElementById('mainBtn');
+    btn.disabled = true;
+
+    try {
+      const ref = db.collection('button_app').doc('counter');
+      await ref.update({ count: firebase.firestore.FieldValue.increment(1) });
+      addLog('count incremented in firestore.', 'success');
+    } catch (e) {
+      addLog('error: ' + e.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function updateCount(n) {
+    const el = document.getElementById('count');
+    el.textContent = n;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 120);
+  }
+</script>
+</body>
+</html>
